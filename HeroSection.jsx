@@ -102,7 +102,7 @@ export default function HeroSection() {
       </div>
 
       <p className="hero-anim relative z-10 mt-5 text-xs text-[#86868b]">
-        JHW Privé Pro · 대표이사 정현우
+        JHW Privé Pro · CEO Hyunwoo Jeong
       </p>
     </header>
   );
