@@ -6,7 +6,7 @@ gsap.registerPlugin(useGSAP);
 
 /**
  * HeroSection — JHW Privé Pro (AI COMMANDER)
- * Style: 01 Dark Command Center × Apple Pro minimal aesthetic
+ * Style: 01 Dark Command Center minimal aesthetic
  * - 애니메이션은 히어로 내부(.hero-anim, .aura)에만 적용
  * - 아래 섹션은 정적 텍스트·벤토 카드만 배치
  */
