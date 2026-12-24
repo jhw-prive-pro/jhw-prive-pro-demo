@@ -19,11 +19,11 @@
       --bg: #000000;
       --bg-elev: #0b0d12;
       --card-dark: #11141c;
-      --ink: #f5f5f7;
-      --muted: #86868b;
-      --cyan: #38bdf8;
-      --emerald: #34d399;
-      --line: rgba(255, 255, 255, 0.12);
+      --ink: #f2f3f5;
+      --muted: #8a8f98;
+      --cyan: #d4d8e1;
+      --emerald: #9aa3b2;
+      --line: rgba(255, 255, 255, 0.1);
       --light-bg: #f5f5f7;
       --light-ink: #1d1d1f;
       --light-muted: #6e6e73;
@@ -729,8 +729,8 @@
       targetPY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.5;
     }, { passive: true });
 
-    // Build icosahedron-like 3D lattice nodes & edges (Fibonacci sphere)
-    const N = 38;
+    // High-density precision 3D geodesic lattice (research instrument aesthetic)
+    const N = 72;
     const nodes = [];
     const golden = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < N; i++) {
@@ -746,7 +746,7 @@
         const dy = nodes[i].y - nodes[j].y;
         const dz = nodes[i].z - nodes[j].z;
         const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist < 0.78) edges.push([i, j]);
+        if (dist < 0.56) edges.push([i, j]);
       }
     }
 
@@ -769,9 +769,24 @@
       return pts;
     }
     const rings = [
-      { pts: makeRing(1.36, 0.42, 0.25, 72), color: "rgba(56, 189, 248, 0.32)", speed: 0.35 },
-      { pts: makeRing(1.58, -0.55, -0.35, 72), color: "rgba(52, 211, 153, 0.24)", speed: -0.22 }
+      { pts: makeRing(1.24, 0.0, 0.0, 120), color: "rgba(255, 255, 255, 0.14)", speed: 0.18 },
+      { pts: makeRing(1.42, 0.42, 0.18, 120), color: "rgba(226, 232, 240, 0.11)", speed: -0.14 },
+      { pts: makeRing(1.64, -0.52, -0.28, 120), color: "rgba(148, 163, 184, 0.09)", speed: 0.09 }
     ];
+
+    // Degree tick marks along the outer equatorial measurement ring
+    const ticks = [];
+    for (let deg = 0; deg < 360; deg += 10) {
+      const a = (deg * Math.PI) / 180;
+      const major = deg % 30 === 0;
+      const rIn = major ? 1.18 : 1.21;
+      const rOut = 1.24;
+      ticks.push({
+        a: { x: Math.cos(a) * rIn, y: 0, z: Math.sin(a) * rIn },
+        b: { x: Math.cos(a) * rOut, y: 0, z: Math.sin(a) * rOut },
+        major
+      });
+    }
 
     function rotY(p, a) {
       const c = Math.cos(a), s = Math.sin(a);
@@ -797,73 +812,101 @@
       const scale = Math.min(w, h) * 0.42;
       const fov = 3.2;
 
-      // Subtle 3D perspective horizon grid
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
+      // Subtle architectural 3D perspective plane
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.032)";
       ctx.lineWidth = 1;
-      const horizonY = h * 0.58;
+      const horizonY = h * 0.6;
       for (let i = -8; i <= 8; i++) {
         ctx.beginPath();
         ctx.moveTo(cx + i * (w * 0.035), horizonY);
         ctx.lineTo(cx + i * (w * 0.14), h + 40);
         ctx.stroke();
       }
-      const gridShift = (t * 0.45) % 1;
+      const gridShift = (t * 0.16) % 1;
       for (let j = 0; j < 10; j++) {
         const p = (j + gridShift) / 10;
-        const y = horizonY + Math.pow(p, 1.9) * (h - horizonY + 30);
+        const y = horizonY + Math.pow(p, 1.95) * (h - horizonY + 30);
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
         ctx.stroke();
       }
 
-      const ry = t * 0.0065 + pointerX;
-      const rx = 0.28 + Math.sin(t * 0.004) * 0.12 + pointerY;
+      const ry = t * 0.0028 + pointerX * 0.6;
+      const rx = 0.24 + Math.sin(t * 0.002) * 0.06 + pointerY * 0.5;
 
-      // Orbital rings
+      // Precision orbital rings
       for (const ring of rings) {
         ctx.beginPath();
         let started = false;
         for (const raw of ring.pts) {
-          const p = rotX(rotY(raw, ry * ring.speed * 2.2), rx * 0.9);
+          const p = rotX(rotY(raw, ry * ring.speed * 1.8), rx * 0.85);
           const pr = project(p, cx, cy, scale, fov);
           if (!started) { ctx.moveTo(pr.x, pr.y); started = true; }
           else { ctx.lineTo(pr.x, pr.y); }
         }
         ctx.strokeStyle = ring.color;
-        ctx.lineWidth = 1.2 * dpr;
+        ctx.lineWidth = 0.9 * dpr;
         ctx.stroke();
       }
 
       // Projected 3D lattice nodes
       const pNodes = nodes.map((n) => project(rotX(rotY(n, ry), rx), cx, cy, scale, fov));
 
-      // Edges
+      // Edges (refined monochrome platinum hairline)
       for (const [i, j] of edges) {
         const a = pNodes[i], b = pNodes[j];
-        const alpha = Math.max(0.05, Math.min(0.42, (a.d + b.d - 1.1) * 0.55));
-        ctx.strokeStyle = (i + j) % 3 === 0
-          ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
-          : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 0.95 * dpr;
+        const alpha = Math.max(0.03, Math.min(0.24, (a.d + b.d - 1.15) * 0.34));
+        ctx.strokeStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 0.75 * dpr;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
       }
 
-      // Glowing vertices
+      // Subtle vertices
       for (let i = 0; i < pNodes.length; i++) {
         const p = pNodes[i];
-        const r = Math.max(1.2, (p.d - 0.55) * 4.2) * dpr;
-        const alpha = Math.max(0.22, Math.min(0.95, p.d));
-        ctx.fillStyle = i % 3 === 0
-          ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
-          : `rgba(125, 211, 252, ${alpha.toFixed(3)})`;
+        const r = Math.max(0.9, (p.d - 0.58) * 2.8) * dpr;
+        const alpha = Math.max(0.12, Math.min(0.68, p.d * 0.72));
+        ctx.fillStyle = `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      // Degree calibration ticks on primary ring
+      for (const tk of ticks) {
+        const pa = project(rotX(rotY(tk.a, ry * 0.32), rx * 0.85), cx, cy, scale, fov);
+        const pb = project(rotX(rotY(tk.b, ry * 0.32), rx * 0.85), cx, cy, scale, fov);
+        ctx.strokeStyle = tk.major ? "rgba(255, 255, 255, 0.24)" : "rgba(255, 255, 255, 0.1)";
+        ctx.lineWidth = (tk.major ? 1.0 : 0.65) * dpr;
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      }
+
+      // Precision crosshair & live telemetry readout (subtle corner overlay)
+      const ch = 12 * dpr;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.lineWidth = 0.8 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx - ch, cy); ctx.lineTo(cx + ch, cy);
+      ctx.moveTo(cx, cy - ch); ctx.lineTo(cx, cy + ch);
+      ctx.stroke();
+
+      const az = (((ry * 180) / Math.PI) % 360 + 360) % 360;
+      const el = (rx * 180) / Math.PI;
+      ctx.fillStyle = "rgba(148, 163, 184, 0.42)";
+      ctx.font = `${10 * dpr}px "JetBrains Mono", monospace`;
+      ctx.textAlign = "right";
+      ctx.fillText(
+        `N=${N}  E=${edges.length}  AZ ${az.toFixed(1)}°  EL ${el.toFixed(1)}°`,
+        w - Math.max(20, w * 0.06),
+        h - Math.max(22, h * 0.04)
+      );
 
       t += 1;
       if (!reduceMotion) {
