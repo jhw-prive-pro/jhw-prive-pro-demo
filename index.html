@@ -658,29 +658,29 @@
     <section id="lab" class="band-dark">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">Lab · Style Archive</div>
-          <h2>직접 비교해 보는<br />3가지 인터페이스 실험.</h2>
-          <p>AI COMMANDER 콘셉트를 서로 다른 시각 언어로 구현한 라이브 데모입니다.</p>
+          <div class="section-kicker">Lab · Practical Modules</div>
+          <h2>각각 다른 역할로 작동하는<br />3가지 AI COMMANDER 도구.</h2>
+          <p>껍데기만 바꾼 시안이 아니라, 직접 비교·복사·학습할 수 있는 실전 모듈입니다.</p>
         </div>
 
         <div class="lab-grid">
           <a class="lab-card" href="./demo-1-command-center.html">
-            <span class="lab-tag">Experiment 01</span>
-            <h3>Dark Command Center</h3>
-            <p>시안·에메랄드 글로우와 정밀 그리드로 제어감과 신뢰도를 극대화한 버전.</p>
-            <span class="lab-arrow">라이브 데모 열기 ›</span>
+            <span class="lab-tag">Lab 01 · Interactive</span>
+            <h3>Command Simulator</h3>
+            <p>리서치·문서·실행 3가지 시나리오에서 일반 지시와 AI COMMANDER 지시의 결과 차이를 직접 비교합니다.</p>
+            <span class="lab-arrow">시뮬레이터 열기 ›</span>
           </a>
           <a class="lab-card" href="./demo-2-luxury-gold.html">
-            <span class="lab-tag">Experiment 02</span>
-            <h3>Luxury Noir &amp; Gold</h3>
-            <p>절제된 블랙·골드 톤과 세리프 포인트로 프라이빗 브랜드 무드를 강조한 버전.</p>
-            <span class="lab-arrow">라이브 데모 열기 ›</span>
+            <span class="lab-tag">Lab 02 · Copy-Ready</span>
+            <h3>Prompt Playbook</h3>
+            <p>소요시간 우선 리서치, 냉정한 피드백, 승인 게이트, 원인 진단까지 바로 복사해 쓰는 템플릿 4선.</p>
+            <span class="lab-arrow">플레이북 열기 ›</span>
           </a>
           <a class="lab-card" href="./demo-3-research-white.html">
-            <span class="lab-tag">Experiment 03</span>
-            <h3>Research White</h3>
-            <p>높은 가독성과 정돈된 여백으로 리서치 노트·아카이브에 최적화한 라이트 버전.</p>
-            <span class="lab-arrow">라이브 데모 열기 ›</span>
+            <span class="lab-tag">Lab 03 · Field Notes</span>
+            <h3>Research Log</h3>
+            <p>실전 실험에서 부딪힌 오류 패턴, 검색 요약의 함정, 승인 게이트 원칙을 정리한 리서치 노트.</p>
+            <span class="lab-arrow">리서치 노트 열기 ›</span>
           </a>
         </div>
       </div>
@@ -709,13 +709,14 @@
   <!-- GSAP (Hero ONLY) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
   <script>
-    // Subtle precision horizon grid + ambient nodes (Hero ONLY)
+    // Lightweight real-time 3D projection engine (wireframe core + orbital rings + perspective depth grid)
     const canvas = document.getElementById("hero-canvas");
     const ctx = canvas.getContext("2d");
-    let w = 0, h = 0, t = 0;
+    let w = 0, h = 0, dpr = 1, t = 0;
+    let pointerX = 0, pointerY = 0, targetPX = 0, targetPY = 0;
 
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = canvas.width = canvas.offsetWidth * dpr;
       h = canvas.height = canvas.offsetHeight * dpr;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -723,43 +724,155 @@
     window.addEventListener("resize", resize);
     resize();
 
-    function draw() {
-      ctx.clearRect(0, 0, w, h);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const step = 76 * dpr;
+    window.addEventListener("pointermove", (e) => {
+      targetPX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.7;
+      targetPY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.5;
+    }, { passive: true });
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+    // Build icosahedron-like 3D lattice nodes & edges (Fibonacci sphere)
+    const N = 38;
+    const nodes = [];
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const theta = golden * i;
+      nodes.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r });
+    }
+    const edges = [];
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dz = nodes[i].z - nodes[j].z;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist < 0.78) edges.push([i, j]);
+      }
+    }
+
+    // Build orbital ring points
+    function makeRing(radius, tiltX, tiltZ, segs) {
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        let x = Math.cos(a) * radius;
+        let y = 0;
+        let z = Math.sin(a) * radius;
+        // tilt X
+        let y1 = y * Math.cos(tiltX) - z * Math.sin(tiltX);
+        let z1 = y * Math.sin(tiltX) + z * Math.cos(tiltX);
+        // tilt Z
+        let x2 = x * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
+        let y2 = x * Math.sin(tiltZ) + y1 * Math.cos(tiltZ);
+        pts.push({ x: x2, y: y2, z: z1 });
+      }
+      return pts;
+    }
+    const rings = [
+      { pts: makeRing(1.36, 0.42, 0.25, 72), color: "rgba(56, 189, 248, 0.32)", speed: 0.35 },
+      { pts: makeRing(1.58, -0.55, -0.35, 72), color: "rgba(52, 211, 153, 0.24)", speed: -0.22 }
+    ];
+
+    function rotY(p, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
+    }
+    function rotX(p, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return { x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c };
+    }
+
+    function project(p, cx, cy, scale, fov) {
+      const depth = fov / (fov + p.z + 2.6);
+      return { x: cx + p.x * scale * depth, y: cy + p.y * scale * depth, d: depth, z: p.z };
+    }
+
+    function drawFrame() {
+      ctx.clearRect(0, 0, w, h);
+      pointerX += (targetPX - pointerX) * 0.06;
+      pointerY += (targetPY - pointerY) * 0.06;
+
+      const cx = w * 0.5;
+      const cy = h * 0.49;
+      const scale = Math.min(w, h) * 0.42;
+      const fov = 3.2;
+
+      // Subtle 3D perspective horizon grid
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
       ctx.lineWidth = 1;
-      for (let x = (t * 0.14) % step; x < w; x += step) {
+      const horizonY = h * 0.58;
+      for (let i = -8; i <= 8; i++) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
+        ctx.moveTo(cx + i * (w * 0.035), horizonY);
+        ctx.lineTo(cx + i * (w * 0.14), h + 40);
         ctx.stroke();
       }
-      for (let y = 0; y < h; y += step) {
+      const gridShift = (t * 0.45) % 1;
+      for (let j = 0; j < 10; j++) {
+        const p = (j + gridShift) / 10;
+        const y = horizonY + Math.pow(p, 1.9) * (h - horizonY + 30);
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
         ctx.stroke();
       }
 
-      // Soft breathing dots
-      for (let i = 0; i < 6; i++) {
-        const px = ((i * 230 * dpr + t * (0.28 + i * 0.04)) % (w + 120 * dpr)) - 60 * dpr;
-        const py = h * (0.22 + (i % 3) * 0.22) + Math.sin(t * 0.012 + i) * 20 * dpr;
-        ctx.fillStyle = i % 2 === 0 ? "rgba(56, 189, 248, 0.45)" : "rgba(52, 211, 153, 0.4)";
+      const ry = t * 0.0065 + pointerX;
+      const rx = 0.28 + Math.sin(t * 0.004) * 0.12 + pointerY;
+
+      // Orbital rings
+      for (const ring of rings) {
         ctx.beginPath();
-        ctx.arc(px, py, 2 * dpr, 0, Math.PI * 2);
+        let started = false;
+        for (const raw of ring.pts) {
+          const p = rotX(rotY(raw, ry * ring.speed * 2.2), rx * 0.9);
+          const pr = project(p, cx, cy, scale, fov);
+          if (!started) { ctx.moveTo(pr.x, pr.y); started = true; }
+          else { ctx.lineTo(pr.x, pr.y); }
+        }
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.stroke();
+      }
+
+      // Projected 3D lattice nodes
+      const pNodes = nodes.map((n) => project(rotX(rotY(n, ry), rx), cx, cy, scale, fov));
+
+      // Edges
+      for (const [i, j] of edges) {
+        const a = pNodes[i], b = pNodes[j];
+        const alpha = Math.max(0.05, Math.min(0.42, (a.d + b.d - 1.1) * 0.55));
+        ctx.strokeStyle = (i + j) % 3 === 0
+          ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
+          : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 0.95 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      // Glowing vertices
+      for (let i = 0; i < pNodes.length; i++) {
+        const p = pNodes[i];
+        const r = Math.max(1.2, (p.d - 0.55) * 4.2) * dpr;
+        const alpha = Math.max(0.22, Math.min(0.95, p.d));
+        ctx.fillStyle = i % 3 === 0
+          ? `rgba(52, 211, 153, ${alpha.toFixed(3)})`
+          : `rgba(125, 211, 252, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         ctx.fill();
       }
 
       t += 1;
-      requestAnimationFrame(draw);
+      if (!reduceMotion) {
+        requestAnimationFrame(drawFrame);
+      }
     }
+
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduceMotion) {
-      draw();
-    }
+    drawFrame();
 
     // Smooth hero entrance
     if (window.gsap && !reduceMotion) {
